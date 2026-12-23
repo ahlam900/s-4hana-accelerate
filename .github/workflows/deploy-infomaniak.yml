@@ -1,0 +1,73 @@
+name: Déployer sur Infomaniak
+
+# Déclenchement manuel uniquement : onglet « Actions » > « Déployer sur Infomaniak » > « Run workflow ».
+# Rien n'est déployé automatiquement lors d'un push.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Saisir DEPLOYER pour confirmer la mise en ligne'
+        required: true
+
+concurrency:
+  group: deploy-infomaniak
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ inputs.confirmation == 'DEPLOYER' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Compiler le site
+        run: npm run build
+
+      - name: Vérifier le livrable
+        run: |
+          for f in index.html .htaccess sitemap.xml robots.txt \
+                   api/_lib.php api/lead.php api/order.php api/unsubscribe.php \
+                   formations/index.html en/formations/index.html; do
+            test -f "dist/$f" || { echo "::error::Fichier manquant dans dist/ : $f"; exit 1; }
+          done
+          if grep -rIl "supabase" dist --include=*.js --include=*.html --include=*.php; then
+            echo "::error::Référence Supabase résiduelle dans le livrable"; exit 1
+          fi
+
+      - name: Préparer la connexion SSH
+        env:
+          SSH_KEY: ${{ secrets.INFOMANIAK_SSH_KEY }}
+          SSH_HOST: ${{ secrets.INFOMANIAK_SSH_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Envoyer dist/ vers Infomaniak
+        env:
+          SSH_HOST: ${{ secrets.INFOMANIAK_SSH_HOST }}
+          SSH_USER: ${{ secrets.INFOMANIAK_SSH_USER }}
+          TARGET_DIR: ${{ secrets.INFOMANIAK_TARGET_DIR }}
+        run: |
+          test -n "$TARGET_DIR" || { echo "::error::Secret INFOMANIAK_TARGET_DIR manquant"; exit 1; }
+          # kits/ (ZIP déposés à la main) et les fichiers gérés par l'hébergeur sont préservés.
+          rsync -rltz --delete \
+            --exclude 'kits/' --exclude '.well-known/' --exclude '.user.ini' \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            dist/ "$SSH_USER@$SSH_HOST:${TARGET_DIR%/}/"
+
+      - name: Nettoyer la clé
+        if: always()
+        run: rm -f ~/.ssh/id_deploy

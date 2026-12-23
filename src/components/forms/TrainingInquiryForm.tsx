@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useTx } from "@/i18n/tx";
+import Honeypot from "./Honeypot";
 
 const schema = z.object({
   prenom: z.string().trim().min(1, "Required").max(80),
@@ -20,6 +21,7 @@ const schema = z.object({
   niveau: z.string().trim().max(120).optional().or(z.literal("")),
   objectif: z.string().trim().max(500).optional().or(z.literal("")),
   message: z.string().trim().max(2000).optional().or(z.literal("")),
+  website: z.string().max(200).optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -77,6 +79,7 @@ const TrainingInquiryForm = ({ defaultFormation = "" }: Props) => {
       source: "website",
       statut: "new",
       formulaire: "formation",
+      website: data.website || "",
     };
 
     try {
@@ -223,6 +226,7 @@ const TrainingInquiryForm = ({ defaultFormation = "" }: Props) => {
           "Your data is processed in accordance with our privacy policy."
         )}
       </p>
+      <Honeypot {...register("website")} />
     </form>
   );
 };

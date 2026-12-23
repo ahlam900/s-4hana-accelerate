@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCart } from "@/store/cart";
-import { supabase } from "@/integrations/supabase/client";
+import Honeypot from "@/components/forms/Honeypot";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 
@@ -17,6 +17,7 @@ const schema = z.object({
   nom: z.string().trim().min(1).max(80),
   email: z.string().trim().email().max(255),
   societe: z.string().trim().max(120).optional().or(z.literal("")),
+  website: z.string().max(200).optional(),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -32,28 +33,26 @@ const Checkout = () => {
 
   const onSubmit = async (data: FormData) => {
     setSubmitting(true);
-    const { error } = await supabase.from("digital_orders").insert({
-      prenom: data.prenom,
-      nom: data.nom,
-      email: data.email,
-      societe: data.societe || null,
-      items: items.map((i) => ({ id: i.id, title: i.title, price: i.price, quantity: i.quantity })),
-      total_eur: subtotal,
-      status: "pending",
-    });
-    if (error) {
+    // Enregistrement + email de confirmation (mode démonstration) côté serveur.
+    const ok = await fetch("/api/order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prenom: data.prenom,
+        nom: data.nom,
+        email: data.email,
+        societe: data.societe || "",
+        items: items.map((i) => ({ id: i.id, title: i.title, price: i.price, quantity: i.quantity })),
+        website: data.website || "",
+      }),
+    })
+      .then((res) => res.ok)
+      .catch(() => false);
+    if (!ok) {
       toast.error("Erreur lors de l'enregistrement de votre commande.");
       setSubmitting(false);
       return;
     }
-    void supabase.functions.invoke("send-transactional-email", {
-      body: {
-        templateName: "order-confirmation",
-        recipientEmail: data.email,
-        idempotencyKey: `order-${data.email}-${Date.now()}`,
-        templateData: { prenom: data.prenom, total: subtotal.toFixed(0) },
-      },
-    });
     setCompleted(true);
     navigate("/produits-digitaux/confirmation", { replace: true });
     setTimeout(() => clear(), 0);
@@ -88,6 +87,7 @@ const Checkout = () => {
             <Button type="submit" size="lg" variant="ink" disabled={submitting} className="w-full">
               {submitting ? "Traitement…" : <>Confirmer la commande <ArrowRight /></>}
             </Button>
+            <Honeypot {...register("website")} />
           </form>
         </div>
 

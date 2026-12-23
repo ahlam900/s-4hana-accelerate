@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { useTx } from "@/i18n/tx";
+import Honeypot from "./Honeypot";
 
 const TYPES = [
   "Formation SAP Finance",
@@ -34,6 +35,7 @@ const schema = z.object({
     { message: "Select a request type" }
   ),
   message: z.string().trim().min(10, "Message too short").max(2000),
+  website: z.string().max(200).optional(),
 });
 
 type FormData = z.input<typeof schema>;
@@ -84,6 +86,7 @@ const ContactForm = ({ defaultSujet }: ContactFormProps) => {
       source: "website",
       statut: "new",
       formulaire: "contact",
+      website: data.website || "",
     };
 
     try {
@@ -207,6 +210,7 @@ const ContactForm = ({ defaultSujet }: ContactFormProps) => {
           <span>{tx("Aucun démarchage", "No cold outreach")}</span>
         </div>
       </div>
+      <Honeypot {...register("website")} />
     </form>
   );
 };

@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets et configuration locale : jamais dans le dépôt
+.env
+.env.*
+config.php
+
+# Kits ZIP : déposés à la main sur le serveur (dossier /kits/)
+public/kits/*.zip

@@ -2,11 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import Seo from "@/components/Seo";
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-const SUPABASE_ANON = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
 
 type State =
   | { kind: "loading" }
@@ -30,10 +26,7 @@ const Unsubscribe = () => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(
-          `${SUPABASE_URL}/functions/v1/handle-email-unsubscribe?token=${encodeURIComponent(token)}`,
-          { headers: { apikey: SUPABASE_ANON } }
-        );
+        const res = await fetch(`/api/unsubscribe?token=${encodeURIComponent(token)}`);
         const data = await res.json();
         if (cancelled) return;
         if (data?.valid === true) setState({ kind: "valid" });
@@ -51,10 +44,12 @@ const Unsubscribe = () => {
   const confirm = async () => {
     setState({ kind: "submitting" });
     try {
-      const { data, error } = await supabase.functions.invoke("handle-email-unsubscribe", {
-        body: { token },
+      const res = await fetch("/api/unsubscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
       });
-      if (error) throw error;
+      const data = await res.json();
       if (data?.success) setState({ kind: "done" });
       else if (data?.reason === "already_unsubscribed") setState({ kind: "already" });
       else setState({ kind: "error", message: "Désinscription impossible." });

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import { useTx } from "@/i18n/tx";
+import Honeypot from "@/components/forms/Honeypot";
 
 export interface KitLeadTarget {
   id: string;
@@ -52,15 +53,15 @@ const KIT_DELIVERABLES: Record<string, Deliverable[]> = {
 
 const KIT_DOWNLOAD_URLS: Record<string, string> = {
   "kit-general-ledger":
-    "https://bcndhwwuamooeofezepv.supabase.co/storage/v1/object/public/kits-sap-finance/GL_Configuration_Kit.zip",
+    "/kits/GL_Configuration_Kit.zip",
   "kit-accounts-payable":
-    "https://bcndhwwuamooeofezepv.supabase.co/storage/v1/object/public/kits-sap-finance/AP_Configuration_Kit.zip",
+    "/kits/AP_Configuration_Kit.zip",
   "kit-f110-payment-program":
-    "https://bcndhwwuamooeofezepv.supabase.co/storage/v1/object/public/kits-sap-finance/F110_Payment_Program_Kit.zip",
+    "/kits/F110_Payment_Program_Kit.zip",
   "kit-bank-accounting":
-    "https://bcndhwwuamooeofezepv.supabase.co/storage/v1/object/public/kits-sap-finance/Bank_Accounting_Kit.zip",
+    "/kits/Bank_Accounting_Kit.zip",
   "kit-accounts-receivable":
-    "https://bcndhwwuamooeofezepv.supabase.co/storage/v1/object/public/kits-sap-finance/AR_Configuration_Kit.zip",
+    "/kits/AR_Configuration_Kit.zip",
 };
 
 const DEFAULT_DELIVERABLES: Deliverable[] = [
@@ -117,6 +118,8 @@ const KitLeadDialog = ({ kit, onClose }: KitLeadDialogProps) => {
 
     if (!kit) return;
 
+    const website = String(new FormData(e.currentTarget as HTMLFormElement).get("website") ?? "");
+
     setSubmitting(true);
 
     const selectedKitTitle = kit.title || kit.interestLabel || "";
@@ -136,6 +139,7 @@ const KitLeadDialog = ({ kit, onClose }: KitLeadDialogProps) => {
       objectif: "",
       fonction: "",
       besoin: selectedKitTitle,
+      website,
     };
 
     try {
@@ -321,6 +325,7 @@ const KitLeadDialog = ({ kit, onClose }: KitLeadDialogProps) => {
                   "Your data stays strictly confidential. No spam."
                 )}
               </p>
+              <Honeypot />
             </form>
           </>
         )}
