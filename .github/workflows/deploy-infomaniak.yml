@@ -62,6 +62,11 @@ jobs:
           TARGET_DIR: ${{ secrets.INFOMANIAK_TARGET_DIR }}
         run: |
           test -n "$TARGET_DIR" || { echo "::error::Secret INFOMANIAK_TARGET_DIR manquant"; exit 1; }
+          # Garde-fou : la synchronisation avec --delete ne doit viser que le dossier du site CBS.
+          case "$TARGET_DIR" in
+            *cbs-institute*) ;;
+            *) echo "::error::INFOMANIAK_TARGET_DIR ne désigne pas le dossier du site cbs-institute : déploiement annulé"; exit 1 ;;
+          esac
           # kits/ (ZIP déposés à la main) et les fichiers gérés par l'hébergeur sont préservés.
           rsync -rltz --delete \
             --exclude 'kits/' --exclude '.well-known/' --exclude '.user.ini' \
