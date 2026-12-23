@@ -9,7 +9,12 @@ function slugs(file: string): string[] {
   return [...src.matchAll(/slug:\s*"([^"]+)"/g)].map((m) => m[1]);
 }
 
-/** Emits one static HTML per public route so the initial HTML carries a self-referencing canonical. */
+/**
+ * Emits one static HTML per public route so the initial HTML carries a self-referencing canonical.
+ * Pages are written to dist/_pages/<route>.html (not <route>/index.html): a real directory named
+ * like the URL makes the Infomaniak front server answer /formations with a 301 to /formations/,
+ * which contradicts the canonical URLs. The .htaccess maps /formations to _pages/formations.html.
+ */
 export default function seoPages(): Plugin {
   return {
     name: "seo-static-pages",
@@ -37,7 +42,7 @@ export default function seoPages(): Plugin {
             .replace(/(hreflang="fr" href=")[^"]*"/, `$1${fr}"`)
             .replace(/(hreflang="en" href=")[^"]*"/, `$1${en}"`)
             .replace(/(hreflang="x-default" href=")[^"]*"/, `$1${fr}"`);
-          const out = path.join(dist, route.slice(1), "index.html");
+          const out = path.join(dist, "_pages", `${route.slice(1)}.html`);
           fs.mkdirSync(path.dirname(out), { recursive: true });
           fs.writeFileSync(out, html);
         }

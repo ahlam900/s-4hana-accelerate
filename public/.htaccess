@@ -4,9 +4,6 @@
 Options -Indexes -MultiViews
 AddDefaultCharset utf-8
 
-# Indispensable pour le SEO : sans cette ligne, Apache redirige /formations vers
-# /formations/ (301), ce qui contredirait les URL canoniques du site.
-DirectorySlash Off
 DirectoryIndex index.html
 
 <IfModule mod_mime.c>
@@ -39,17 +36,22 @@ DirectoryIndex index.html
   RewriteRule ^api/(lead|order|unsubscribe)\.php$ - [L]
   RewriteRule ^api(/|$) - [R=404,L]
 
+  # --- Pages pré-générées --------------------------------------------------------
+  # Elles sont rangées dans _pages/ et non dans des dossiers portant le nom de l'URL :
+  # sinon le serveur redirige /formations vers /formations/ (301), ce qui contredirait
+  # les URL canoniques. /formations est servi depuis _pages/formations.html, sans redirection.
+  RewriteCond %{ENV:REDIRECT_STATUS} ^$
+  RewriteRule ^_pages(/|$) - [R=404,L]
+
+  RewriteCond %{DOCUMENT_ROOT}/_pages/$1.html -f
+  RewriteRule ^(.+?)/?$ _pages/$1.html [L]
+
   # --- Fichiers statiques existants ---------------------------------------------
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
 
   # Un fichier manquant dans ces dossiers doit répondre 404, pas la page d'accueil.
   RewriteRule ^(assets|kits)(/|$) - [R=404,L]
-
-  # --- Pages pré-générées : /formations -> /formations/index.html (sans redirection)
-  RewriteCond %{REQUEST_FILENAME} -d
-  RewriteCond %{REQUEST_FILENAME}/index.html -f
-  RewriteRule ^(.+?)/?$ $1/index.html [L]
 
   # --- Repli SPA : panier, checkout, confirmation, désinscription, 404 React -----
   RewriteRule ^ index.html [L]

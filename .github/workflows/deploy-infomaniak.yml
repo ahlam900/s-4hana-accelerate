@@ -38,7 +38,7 @@ jobs:
         run: |
           for f in index.html .htaccess sitemap.xml robots.txt \
                    api/_lib.php api/lead.php api/order.php api/unsubscribe.php \
-                   formations/index.html en/formations/index.html; do
+                   _pages/formations.html _pages/en.html _pages/en/formations.html; do
             test -f "dist/$f" || { echo "::error::Fichier manquant dans dist/ : $f"; exit 1; }
           done
           if grep -rIl "supabase" dist --include=*.js --include=*.html --include=*.php; then

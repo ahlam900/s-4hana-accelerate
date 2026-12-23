@@ -136,6 +136,7 @@ Mettre provisoirement `'dry_run' => true` dans `config.php` permet de tester san
 Le remettre à `false` pour tester l'envoi réel.
 
 - [ ] `/formations` s'affiche **sans redirection** vers `/formations/` (point SEO le plus important).
+      Les pages pré-générées sont pour cela rangées dans `_pages/` et non dans des dossiers au nom de l'URL.
 - [ ] `/en/formations`, `/produits-digitaux/general-ledger-configuration-kit` et une URL inconnue
       s'affichent en accès direct.
 - [ ] Code source de `/formations` : la balise canonical pointe vers
